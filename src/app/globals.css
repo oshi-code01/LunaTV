@@ -174,3 +174,166 @@ div[data-media-provider] video {
     display: none !important;
   }
 }
+
+/* ============================================================================
+   Liquid Glass 材质层（品牌中立模式）
+   数值来源：liquid-glass-design 技能 assets/tokens.css，按本项目已有的
+   中性表面色（浅色 white/gray-50、深色 gray-900 系）映射进项目变量体系。
+   玻璃只用于浮于内容之上的功能层：导航、顶/底栏、菜单、弹窗、搜索框、
+   播放器控制浮层。内容区与卡片网格不用玻璃；禁止玻璃叠玻璃，玻璃内
+   子元素用 .glass-fill 填充/分隔线区分。
+   ============================================================================ */
+:root {
+  /* 材质 tint：thin / regular / thick 三档（语义同 tokens 的 material 三档） */
+  --material-thin-tint: rgba(255, 255, 255, 0.6);
+  --material-regular-tint: rgba(255, 255, 255, 0.72);
+  --material-thick-tint: rgba(255, 255, 255, 0.84);
+  --material-blur: 20px;
+  --material-blur-thin: 12px;
+  --material-saturate: 180%;
+
+  /* 玻璃边缘、高光与阴影（阴影色由项目墨色推导，不用纯黑重影） */
+  --glass-border: rgba(60, 60, 67, 0.29); /* tokens --separator */
+  --glass-border-strong: rgba(60, 60, 67, 0.55);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.18); /* tokens --shadow-glass */
+  --glass-shadow-thin:
+    0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.06); /* --shadow-1 */
+
+  /* 玻璃内部子元素填充（不是玻璃，无 backdrop-filter） */
+  --glass-fill: rgba(120, 120, 128, 0.08); /* tokens --fill-4 */
+  --glass-fill-hover: rgba(120, 120, 128, 0.12); /* tokens --fill-3 */
+
+  /* reduced-transparency 回退实色面（与项目原有实色表面一致） */
+  --glass-solid: rgb(255, 255, 255);
+
+  /* 动效令牌 */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration-fast: 200ms;
+  --duration-base: 300ms;
+}
+
+.dark {
+  /* 暗色重新定值：填充更高、高光更弱（不照搬浅色数值）。
+     tint 底色取项目深色中性面 gray-900 家族的深中性色，而非纯黑。 */
+  --material-thin-tint: rgba(23, 26, 33, 0.62);
+  --material-regular-tint: rgba(23, 26, 33, 0.74);
+  --material-thick-tint: rgba(23, 26, 33, 0.86);
+  --glass-border: rgba(84, 84, 88, 0.6); /* tokens 深色 --separator */
+  --glass-border-strong: rgba(150, 150, 158, 0.75);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --glass-shadow-thin: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --glass-fill: rgba(120, 120, 128, 0.18);
+  --glass-fill-hover: rgba(120, 120, 128, 0.24);
+  --glass-solid: rgb(17, 24, 39); /* gray-900，与原深色实色面一致 */
+}
+
+/* 玻璃工具类：只接管背景、模糊、边框色、高光与阴影；
+   边框宽度/圆角/布局仍由组件原有的 Tailwind 类负责。 */
+.glass-thin,
+.glass-regular,
+.glass-thick {
+  border-color: var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    var(--glass-shadow);
+  -webkit-backdrop-filter: saturate(var(--material-saturate))
+    blur(var(--material-blur));
+  backdrop-filter: saturate(var(--material-saturate)) blur(var(--material-blur));
+}
+
+.glass-thin {
+  background: var(--material-thin-tint);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    var(--glass-shadow-thin);
+  -webkit-backdrop-filter: saturate(var(--material-saturate))
+    blur(var(--material-blur-thin));
+  backdrop-filter: saturate(var(--material-saturate))
+    blur(var(--material-blur-thin));
+}
+
+.glass-regular {
+  background: var(--material-regular-tint);
+}
+
+.glass-thick {
+  background: var(--material-thick-tint);
+}
+
+/* 玻璃内部的子区域填充（分隔靠填充与分隔线，不嵌套玻璃） */
+.glass-fill {
+  background: var(--glass-fill);
+}
+
+/* 暗色环境背景：深中性渐变 + 极 subtle 的品牌绿/冷蓝色晕，给玻璃提供
+   可折射的纵深。色晕 alpha 极低，正文（近白字/深底）对比度不受影响。 */
+html.dark body {
+  background:
+    radial-gradient(
+      1200px 800px at 85% -10%,
+      rgba(52, 211, 153, 0.05),
+      transparent 60%
+    ),
+    radial-gradient(
+      1000px 700px at -10% 110%,
+      rgba(56, 130, 246, 0.04),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #0b0d10 0%, #0e1116 45%, #090b0e 100%);
+  background-attachment: fixed;
+}
+
+/* 播放页控制浮层（ArtPlayer，CSS 可达范围）：控制条本体已有压暗渐变，
+   在其上加 thin 档模糊即成媒体背景上的 clear/thin 材质；设置/右键菜单
+   面板同理加模糊成为浮层玻璃。 */
+.art-bottom {
+  -webkit-backdrop-filter: saturate(160%) blur(var(--material-blur-thin));
+  backdrop-filter: saturate(160%) blur(var(--material-blur-thin));
+}
+
+.art-settings,
+.art-contextmenus {
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+  backdrop-filter: saturate(160%) blur(16px);
+}
+
+/* ---- 回退：与玻璃同时交付 ---- */
+
+/* 降低透明度偏好：玻璃降为实色面，去掉模糊 */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-thin,
+  .glass-regular,
+  .glass-thick {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .art-bottom,
+  .art-settings,
+  .art-contextmenus {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* 高对比偏好：给玻璃加更实的边框 */
+@media (prefers-contrast: more) {
+  :root {
+    --glass-border: var(--glass-border-strong);
+  }
+}
+
+/* 减少动态偏好：去掉位移动效，仅保留近乎瞬时的淡入淡出 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
